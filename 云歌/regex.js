@@ -74,38 +74,135 @@ function renderRegexList() {
     el.innerHTML = '<p style="color:var(--text-muted);font-size:13px;">无规则。</p>';
     return;
   }
-  el.innerHTML = '';
-  A.regexRules.forEach(function(r) {
-    var div = document.createElement('div');
-    div.className = 'regex-item ' + (r.enabled ? '' : 'disabled-entry');
-    var dirLabel = { input: '📥输入', output: '📤输出', both: '🔄双向' }[r.direction] || '📤输出';
-    div.innerHTML =
-      '<div class="wb-entry-header">' +
-        '<span class="entry-title">' + escapeHtml(r.name) + ' <span style="font-size:10px;color:var(--text-muted);">' + dirLabel + '</span></span>' +
-        '<div class="entry-toggle ' + (r.enabled ? 'on' : '') + '" data-regex-toggle="' + r.id + '"></div>' +
-      '</div>' +
-      '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">' +
-        '查找: <code>' + escapeHtml(r.pattern) + '</code> → 替换: <code>' + escapeHtml(r.replace || '(删除)') + '</code>' +
-      '</div>' +
-      '<div class="btn-group" style="margin-top:6px;">' +
-        '<button class="btn btn-secondary" data-regex-edit="' + r.id + '" style="font-size:11px;">✏️</button>' +
-        '<button class="btn btn-danger" data-regex-del="' + r.id + '" style="font-size:11px;">🗑️</button>' +
-      '</div>';
 
-    div.querySelector('[data-regex-toggle]').addEventListener('click', function(e) {
-      e.stopPropagation();
-      var rule = A.regexRules.find(function(x) { return x.id === r.id; });
-      if (rule) {
-        rule.enabled = !rule.enabled;
+  el.innerHTML = '';
+
+  // 按方向分组
+  var groups = { output: [], input: [], both: [] };
+  A.regexRules.forEach(function(r) {
+    var dir = r.direction || 'output';
+    if (!groups[dir]) groups[dir] = [];
+    groups[dir].push(r);
+  });
+
+  var groupConfig = [
+    { key: 'output', icon: '📤', label: '输出方向（AI回复处理）' },
+    { key: 'input', icon: '📥', label: '输入方向（用户输入处理）' },
+    { key: 'both', icon: '🔄', label: '双向（输入+输出）' }
+  ];
+
+  groupConfig.forEach(function(gc) {
+    var items = groups[gc.key];
+    if (!items || !items.length) return;
+
+    var enabledCount = items.filter(function(r) { return r.enabled; }).length;
+
+    // 分组容器
+    var section = document.createElement('div');
+    section.style.cssText = 'background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;';
+
+    // 分组头部（可点击展开/收起）
+    var header = document.createElement('div');
+    header.style.cssText = 'display:flex;align-items:center;gap:8px;padding:12px 16px;cursor:pointer;user-select:none;transition:background 0.2s;';
+    header.innerHTML =
+      '<span style="font-size:10px;transition:transform 0.3s;display:inline-block;" class="regex-group-arrow">▶</span>' +
+      '<span style="font-size:14px;">' + gc.icon + '</span>' +
+      '<span style="flex:1;font-size:13px;font-weight:600;color:var(--text-primary);">' + gc.label + '</span>' +
+      '<span style="font-size:11px;color:var(--text-muted);background:var(--bg-input);padding:2px 8px;border-radius:10px;">' + enabledCount + '/' + items.length + ' 启用</span>';
+
+    header.addEventListener('mouseenter', function() { this.style.background = 'var(--accent-dim)'; });
+    header.addEventListener('mouseleave', function() { this.style.background = ''; });
+
+    // 分组内容（默认收起）
+    var body = document.createElement('div');
+    body.style.cssText = 'max-height:0;overflow:hidden;transition:max-height 0.3s ease;padding:0 12px;';
+
+    // 内容区的内部容器（用于padding）
+    var inner = document.createElement('div');
+    inner.style.cssText = 'padding-bottom:12px;';
+
+    // 批量操作按钮
+    var batchBar = document.createElement('div');
+    batchBar.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;padding-top:4px;';
+    batchBar.innerHTML =
+      '<button class="btn btn-secondary" style="font-size:10px;" data-batch-dir="' + gc.key + '" data-batch-val="true">✅ 本组全部启用</button>' +
+      '<button class="btn btn-secondary" style="font-size:10px;" data-batch-dir="' + gc.key + '" data-batch-val="false">❌ 本组全部禁用</button>';
+
+    batchBar.querySelectorAll('button').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var dir = this.dataset.batchDir;
+        var val = this.dataset.batchVal === 'true';
+        A.regexRules.forEach(function(r) {
+          if ((r.direction || 'output') === dir) r.enabled = val;
+        });
         saveState();
-        this.classList.toggle('on', rule.enabled);
-        div.classList.toggle('disabled-entry', !rule.enabled);
+        renderRegexList();
+        showToast(val ? '✅ 本组已启用' : '❌ 本组已禁用');
+      });
+    });
+    inner.appendChild(batchBar);
+
+    // 渲染每条规则
+    items.forEach(function(r) {
+      var ruleDiv = document.createElement('div');
+      ruleDiv.className = 'regex-item ' + (r.enabled ? '' : 'disabled-entry');
+      ruleDiv.style.marginBottom = '8px';
+
+      ruleDiv.innerHTML =
+        '<div class="wb-entry-header">' +
+          '<span class="entry-title">' + escapeHtml(r.name || '未命名') + '</span>' +
+          '<div class="entry-toggle ' + (r.enabled ? 'on' : '') + '" data-regex-toggle="' + r.id + '"></div>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+          '查找: <code style="background:var(--accent-dim);padding:1px 6px;border-radius:4px;">/' + escapeHtml(r.pattern || '') + '/' + (r.flags || '') + '</code>' +
+          ' → <code style="background:var(--accent-dim);padding:1px 6px;border-radius:4px;">' + escapeHtml(r.replace || '(删除)') + '</code>' +
+        '</div>' +
+        '<div class="btn-group" style="margin-top:6px;">' +
+          '<button class="btn btn-secondary" data-regex-edit="' + r.id + '" style="font-size:11px;">✏️ 编辑</button>' +
+          '<button class="btn btn-danger" data-regex-del="' + r.id + '" style="font-size:11px;">🗑️ 删除</button>' +
+        '</div>';
+
+      // 开关事件
+      ruleDiv.querySelector('[data-regex-toggle]').addEventListener('click', function(e) {
+        e.stopPropagation();
+        var rule = A.regexRules.find(function(x) { return x.id === r.id; });
+        if (rule) {
+          rule.enabled = !rule.enabled;
+          saveState();
+          this.classList.toggle('on', rule.enabled);
+          ruleDiv.classList.toggle('disabled-entry', !rule.enabled);
+          // 更新头部计数
+          var newEnabled = items.filter(function(x) { return x.enabled; }).length;
+          header.querySelector('span:last-child').textContent = newEnabled + '/' + items.length + ' 启用';
+        }
+      });
+
+      // 编辑/删除事件
+      ruleDiv.querySelector('[data-regex-edit]').addEventListener('click', function() { openRegexEditor(r.id); });
+      ruleDiv.querySelector('[data-regex-del]').addEventListener('click', function() { deleteRegexRule(r.id); });
+
+      inner.appendChild(ruleDiv);
+    });
+
+    body.appendChild(inner);
+
+    // 点击头部展开/收起
+    header.addEventListener('click', function() {
+      var arrow = header.querySelector('.regex-group-arrow');
+      if (body.style.maxHeight === '0px' || body.style.maxHeight === '') {
+        body.style.maxHeight = body.scrollHeight + 'px';
+        body.style.padding = '0 12px';
+        arrow.style.transform = 'rotate(90deg)';
+      } else {
+        body.style.maxHeight = '0px';
+        arrow.style.transform = 'rotate(0deg)';
       }
     });
-    div.querySelector('[data-regex-edit]').addEventListener('click', function() { openRegexEditor(r.id); });
-    div.querySelector('[data-regex-del]').addEventListener('click', function() { deleteRegexRule(r.id); });
 
-    el.appendChild(div);
+    section.appendChild(header);
+    section.appendChild(body);
+    el.appendChild(section);
   });
 }
 

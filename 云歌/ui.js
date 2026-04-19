@@ -39,7 +39,7 @@ function switchPage(pageName) {
   var titles = {
     chat: '💬 ' + (getActiveChat() ? getActiveChat().name : '对话'),
     characters: '🎭 角色卡', persona: '🎪 面具', worldbook: '📖 世界书',
-    preset: '⚙️ 预设', regex: '🔤 正则', api: '🔌 API设置',
+    preset: '⚙️ 预设', regex: '🔤 正则', api: '🔌 API设置', arranger: '🎼 编排器',
     appearance: '🎨 外观', saves: '💾 存档', plugins: '🧩 插件', guide: '📚 使用指南'
   };
   document.getElementById('page-title').textContent = titles[pageName] || pageName;
@@ -112,8 +112,14 @@ function restoreAppearanceUI() {
   setVal('bubble-opacity', a.bubbleOpacity);
   setVal('user-bubble-color', a.userBubbleColor);
   setVal('ai-bubble-color', a.aiBubbleColor);
+  setVal('user-text-color', a.userTextColor || '#ffffff');
+  setVal('ai-text-color', a.aiTextColor || '#1a1a2e');
   setVal('font-size', a.fontSize);
   document.querySelectorAll('#page-appearance input[type="range"]').forEach(updateSliderDisplay);
+  var utp = document.getElementById('utp');
+  var atp = document.getElementById('atp');
+  if (utp) utp.style.color = a.userTextColor || '#ffffff';
+  if (atp) atp.style.color = a.aiTextColor || '#1a1a2e';
 }
 
 function updateBubbleSettings() {
@@ -122,6 +128,17 @@ function updateBubbleSettings() {
   a.userBubbleColor = document.getElementById('user-bubble-color').value;
   a.aiBubbleColor = document.getElementById('ai-bubble-color').value;
   a.fontSize = parseFloat(document.getElementById('font-size').value);
+
+  var utc = document.getElementById('user-text-color');
+  var atc = document.getElementById('ai-text-color');
+  if (utc) a.userTextColor = utc.value;
+  if (atc) a.aiTextColor = atc.value;
+
+  var utp = document.getElementById('utp');
+  var atp = document.getElementById('atp');
+  if (utp) utp.style.color = a.userTextColor;
+  if (atp) atp.style.color = a.aiTextColor;
+
   document.querySelector('#bubble-opacity').parentElement.querySelector('.slider-value').textContent = a.bubbleOpacity.toFixed(2);
   document.querySelector('#font-size').parentElement.querySelector('.slider-value').textContent = a.fontSize + 'px';
   applyAppearance();
@@ -167,11 +184,16 @@ function renderAllModules() {
   renderWorldBookList();
   renderPresetGrid();
   renderRegexList();
+  renderArranger();
   renderSaveList();
   renderSavedAPIs();
   renderPluginList();
   renderThemePackButtons();
   renderMusicLibrary();
+  renderFontLibrary();
+  renderPlaylistManager();
+  updatePlaylistSelect();
+  updateFontSelect();
   updateSidebarStats();
 }
 
@@ -233,6 +255,32 @@ function showContextMenu(x, y, items) {
 
 function hideContextMenu() {
   if (_contextMenu) { _contextMenu.remove(); _contextMenu = null; }
+}
+
+
+// ============================================
+// 对话专属背景
+// ============================================
+function applyChatBg(chat) {
+  var bg = document.getElementById('chat-bg');
+  var preview = document.getElementById('chat-bg-preview');
+
+  if (chat && chat.chatBgImage) {
+    bg.style.backgroundImage = 'url(' + chat.chatBgImage + ')';
+    bg.style.opacity = '1';
+    if (preview) { preview.style.display = 'block'; preview.style.backgroundImage = 'url(' + chat.chatBgImage + ')'; }
+  } else {
+    // 使用全局背景
+    var globalBg = A.appear.bgImage;
+    if (globalBg) {
+      bg.style.backgroundImage = 'url(' + globalBg + ')';
+      bg.style.opacity = '1';
+    } else {
+      bg.style.backgroundImage = 'none';
+      bg.style.opacity = '0';
+    }
+    if (preview) preview.style.display = 'none';
+  }
 }
 
 // ============================================
@@ -382,6 +430,16 @@ function bindAllEvents() {
   // --- 预设页 ---
   document.getElementById('btn-save-preset').addEventListener('click', saveCurrentPreset);
 
+  // --- 编排器页 ---
+  var arrPickBtn = document.getElementById('btn-arr-pick');
+  if (arrPickBtn) arrPickBtn.addEventListener('click', openModulePicker);
+  var arrApplyBtn = document.getElementById('btn-arr-apply');
+  if (arrApplyBtn) arrApplyBtn.addEventListener('click', applyArrangement);
+  var arrExportBtn = document.getElementById('btn-arr-export');
+  if (arrExportBtn) arrExportBtn.addEventListener('click', exportArrangement);
+  var arrImportBtn = document.getElementById('btn-arr-import');
+  if (arrImportBtn) arrImportBtn.addEventListener('click', importArrangement);
+
   // --- 正则页 ---
   document.getElementById('btn-regex-new').addEventListener('click', function() { openRegexEditor(); });
   document.getElementById('btn-regex-import').addEventListener('click', importRegex);
@@ -430,21 +488,66 @@ function bindAllEvents() {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', updateBubbleSettings);
   });
-  ['user-bubble-color', 'ai-bubble-color'].forEach(function(id) {
+  ['user-bubble-color', 'ai-bubble-color', 'user-text-color', 'ai-text-color'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', updateBubbleSettings);
   });
+
+  // --- 对话背景图 ---
+  var chatBgUpload = document.getElementById('chat-bg-upload');
+  if (chatBgUpload) chatBgUpload.addEventListener('change', function(e) {
+    var file = e.target.files[0]; if (!file) return;
+    var chat = getActiveChat(); if (!chat) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      chat.chatBgImage = ev.target.result;
+      applyChatBg(chat);
+      saveState();
+      showToast('✅ 对话背景已设置');
+    };
+    reader.readAsDataURL(file);
+  });
+  var applyChatBgBtn = document.getElementById('btn-apply-chat-bg');
+  if (applyChatBgBtn) applyChatBgBtn.addEventListener('click', function() {
+    var url = document.getElementById('chat-bg-url').value.trim();
+    if (!url) { showToast('❌ 请填写URL'); return; }
+    var chat = getActiveChat(); if (!chat) return;
+    chat.chatBgImage = url;
+    applyChatBg(chat);
+    saveState();
+    showToast('✅ 对话背景已设置');
+  });
+  var clearChatBgBtn = document.getElementById('btn-clear-chat-bg');
+  if (clearChatBgBtn) clearChatBgBtn.addEventListener('click', function() {
+    var chat = getActiveChat(); if (!chat) return;
+    chat.chatBgImage = '';
+    applyChatBg(chat);
+    saveState();
+    showToast('✅ 已清除，将使用全局背景');
+  });
+
+  // --- 字体 ---
+  var customFontSel = document.getElementById('custom-font');
+  if (customFontSel) customFontSel.addEventListener('change', function() { applyBuiltinFont(this.value); });
+  var addFontBtn = document.getElementById('btn-add-font');
+  if (addFontBtn) addFontBtn.addEventListener('click', addFontToLibrary);
+  var chatFontSel = document.getElementById('chat-font-sel');
+  if (chatFontSel) chatFontSel.addEventListener('change', function() { bindChatFont(this.value); });
 
   // --- 存档页 ---
   document.getElementById('btn-manual-save').addEventListener('click', manualSave);
   document.getElementById('btn-export-full').addEventListener('click', exportFullData);
   document.getElementById('btn-import-full').addEventListener('click', importFullData);
 
-  // --- 音乐 ---
+    // --- 音乐 + 歌单 ---
   var addMusicBtn = document.getElementById('btn-add-music');
   if (addMusicBtn) addMusicBtn.addEventListener('click', addMusicTrack);
   var stopBgmBtn = document.getElementById('btn-stop-bgm');
   if (stopBgmBtn) stopBgmBtn.addEventListener('click', stopBGM);
+  var createPlaylistBtn = document.getElementById('btn-create-playlist');
+  if (createPlaylistBtn) createPlaylistBtn.addEventListener('click', createPlaylist);
+  var chatPlaylistSel = document.getElementById('chat-playlist-sel');
+  if (chatPlaylistSel) chatPlaylistSel.addEventListener('change', function() { bindChatPlaylist(this.value); });
 
   // --- 快捷回复 ---
   var qrBtn = document.getElementById('btn-quick-reply');

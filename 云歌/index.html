@@ -78,6 +78,7 @@
     <div class="nav-item" data-page="persona"><span class="icon">🎪</span> 人设面具</div>
     <div class="nav-item" data-page="worldbook"><span class="icon">📖</span> 世界书</div>
     <div class="nav-item" data-page="preset"><span class="icon">⚙️</span> 预设</div>
+    <div class="nav-item" data-page="arranger"><span class="icon">🎼</span> 编排器</div>
     <div class="nav-item" data-page="regex"><span class="icon">🔤</span> 正则</div>
 
     <div class="nav-section">系统</div>
@@ -288,6 +289,23 @@
       </div>
     </div>
 
+    <!-- 编排器页 -->
+    <div class="page" id="page-arranger">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🎼 提示词编排器</h3>
+          <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;">从多个预设中挑选模块，自由排序组合。</p>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-arr-pick">＋ 从预设添加模块</button>
+            <button class="btn btn-secondary" id="btn-arr-apply">📥 应用到当前对话</button>
+            <button class="btn btn-secondary" id="btn-arr-export">📤 导出编排</button>
+            <button class="btn btn-secondary" id="btn-arr-import">📥 导入编排</button>
+          </div>
+          <div id="arranger-list"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 正则页 -->
     <div class="page" id="page-regex">
       <div class="settings-page">
@@ -376,11 +394,20 @@
           <div class="form-group"><label>透明度</label><div class="slider-group"><input type="range" id="bubble-opacity" min="0.1" max="1" step="0.05" value="0.85"><span class="slider-value">0.85</span></div></div>
           <div class="form-group"><label>用户气泡色</label><div class="color-row"><input type="color" id="user-bubble-color" value="#5b8def"><span>预览</span></div></div>
           <div class="form-group"><label>AI气泡色</label><div class="color-row"><input type="color" id="ai-bubble-color" value="#ffffff"><span>预览</span></div></div>
+          <div class="form-group"><label>用户文字色</label><div class="color-row"><input type="color" id="user-text-color" value="#ffffff"><span id="utp" style="padding:2px 8px;">预览</span></div></div>
+        <div class="form-group"><label>AI文字色</label><div class="color-row"><input type="color" id="ai-text-color" value="#1a1a2e"><span id="atp" style="padding:2px 8px;">预览</span></div></div>
           <div class="form-group"><label>字号</label><div class="slider-group"><input type="range" id="font-size" min="12" max="20" step="0.5" value="14"><span class="slider-value">14px</span></div></div>
         </div>
         <div class="settings-section">
-              <div class="settings-section">
-        <h3>🎵 音乐 / BGM</h3>
+                    <div class="settings-section">
+        <h3>🎵 音乐 / BGM / 歌单</h3>
+        <div class="form-group">
+          <label>📋 歌单管理</label>
+          <div id="playlist-manager" style="margin-bottom:8px;"></div>
+          <div class="btn-group" style="margin-top:0;">
+            <button class="btn btn-primary" id="btn-create-playlist">＋ 新建歌单</button>
+          </div>
+        </div>
         <div class="form-group">
           <label>🎵 音乐库</label>
           <div id="music-library" style="margin-bottom:8px;"></div>
@@ -388,6 +415,54 @@
             <button class="btn btn-primary" id="btn-add-music">＋ 添加音乐</button>
             <button class="btn btn-secondary" id="btn-stop-bgm">⏹️ 停止播放</button>
           </div>
+        </div>
+        <div class="form-group">
+          <label>当前对话绑定的歌单</label>
+          <select id="chat-playlist-sel">
+            <option value="">— 不绑定歌单 —</option>
+          </select>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">切换到此对话时自动播放绑定的歌单</div>
+        </div>
+      </div>
+            <div class="settings-section">
+        <h3>🖼️ 对话专属背景</h3>
+        <div class="form-group">
+          <label>当前对话的专属背景图</label>
+          <input type="file" id="chat-bg-upload" accept="image/*" style="font-size:12px;margin-bottom:6px;"/>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0"><input type="text" id="chat-bg-url" placeholder="或填入背景图URL"/></div>
+            <button class="btn btn-primary" id="btn-apply-chat-bg" style="font-size:11px;">应用</button>
+            <button class="btn btn-secondary" id="btn-clear-chat-bg" style="font-size:11px;">清除</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">每个对话可以有不同的背景图。清除后使用全局背景。</div>
+          <div id="chat-bg-preview" style="display:none;margin-top:6px;width:100%;height:60px;border-radius:var(--radius-sm);background-size:cover;background-position:center;border:1px solid var(--border);"></div>
+        </div>
+      </div>
+            <div class="settings-section">
+        <h3>📝 字体</h3>
+        <div class="form-group">
+          <label>内置字体</label>
+          <select id="custom-font">
+            <option value="default">系统默认</option>
+            <option value="serif">宋体/衬线体</option>
+            <option value="rounded">圆体</option>
+            <option value="mono">等宽字体</option>
+            <option value="handwrite">手写风格</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>📚 字体库（在线字体）</label>
+          <div id="font-library" style="margin-bottom:8px;"></div>
+          <div class="btn-group" style="margin-top:0;">
+            <button class="btn btn-primary" id="btn-add-font">＋ 添加在线字体</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>当前对话绑定的字体</label>
+          <select id="chat-font-sel">
+            <option value="">— 使用全局字体 —</option>
+          </select>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">每个对话可以绑定不同的字体</div>
         </div>
       </div>
           <h3>🎨 主题包</h3>
@@ -528,8 +603,10 @@
 <script src="worldbook.js"></script>
 <script src="presets.js"></script>
 <script src="regex.js"></script>
+<script src="arranger.js"></script>
 <script src="chat.js"></script>
 <script src="music.js"></script>
+<script src="playlist.js"></script>
 <script src="plugins.js"></script>
 <script src="import-export.js"></script>
 <script src="ui.js"></script>

@@ -642,3 +642,166 @@ function renderThemePackButtons() {
     container.appendChild(btn);
   }
 }
+
+
+// ============================================
+// 字体库管理
+// ============================================
+function getFontLibrary() {
+  if (!A.appear.fontLibrary) A.appear.fontLibrary = [];
+  return A.appear.fontLibrary;
+}
+
+function addFontToLibrary() {
+  showModal('📝 添加在线字体',
+    '<div class="form-group"><label>字体显示名称</label><input type="text" id="fl-display" placeholder="例：毛笔楷书"/></div>' +
+    '<div class="form-group"><label>字体CSS链接</label><input type="text" id="fl-url" placeholder="https://fonts.loli.net/css2?family=Ma+Shan+Zheng&display=swap"/></div>' +
+    '<div class="form-group"><label>字体英文名（font-family名称）</label><input type="text" id="fl-family" placeholder="Ma Shan Zheng"/></div>' +
+    '<div class="form-group"><label>快速填入推荐字体</label>' +
+      '<select id="fl-quick">' +
+        '<option value="">— 选择推荐字体 —</option>' +
+        '<option value="Ma Shan Zheng|https://fonts.loli.net/css2?family=Ma+Shan+Zheng&display=swap|毛笔楷书">🖌️ 马上正楷</option>' +
+        '<option value="Long Cang|https://fonts.loli.net/css2?family=Long+Cang&display=swap|龙藏行书">🖌️ 龙藏体</option>' +
+        '<option value="Noto Serif SC|https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;700&display=swap|思源宋体">📖 思源宋体</option>' +
+        '<option value="ZCOOL XiaoWei|https://fonts.loli.net/css2?family=ZCOOL+XiaoWei&display=swap|站酷小薇">📖 站酷小薇</option>' +
+        '<option value="ZCOOL KuaiLe|https://fonts.loli.net/css2?family=ZCOOL+KuaiLe&display=swap|站酷快乐体">✏️ 站酷快乐体</option>' +
+      '</select></div>' +
+    '<div class="btn-group"><button class="btn btn-success" id="btn-save-font">💾 保存</button><button class="btn btn-secondary" id="btn-cancel-font">取消</button></div>'
+  );
+
+  setTimeout(function() {
+    document.getElementById('fl-quick').addEventListener('change', function() {
+      if (!this.value) return;
+      var parts = this.value.split('|');
+      document.getElementById('fl-family').value = parts[0];
+      document.getElementById('fl-url').value = parts[1];
+      document.getElementById('fl-display').value = parts[2];
+    });
+
+    document.getElementById('btn-save-font').addEventListener('click', function() {
+      var display = document.getElementById('fl-display').value.trim();
+      var url = document.getElementById('fl-url').value.trim();
+      var family = document.getElementById('fl-family').value.trim();
+      if (!display || !url || !family) { showToast('❌ 请填写完整'); return; }
+      getFontLibrary().push({ id: generateId(), displayName: display, url: url, family: family });
+      saveState();
+      renderFontLibrary();
+      updateFontSelect();
+      hideModal();
+      showToast('✅ 字体已添加: ' + display);
+    });
+    document.getElementById('btn-cancel-font').addEventListener('click', hideModal);
+  }, 200);
+}
+
+function renderFontLibrary() {
+  var el = document.getElementById('font-library');
+  if (!el) return;
+  var lib = getFontLibrary();
+  if (!lib.length) { el.innerHTML = '<span style="font-size:12px;color:var(--text-muted);">无在线字体</span>'; return; }
+
+  el.innerHTML = '';
+  lib.forEach(function(f) {
+    var isActive = A.appear.activeFontId === f.id;
+    var div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg-input);border:1px solid ' + (isActive ? 'var(--accent)' : 'var(--border)') + ';border-radius:var(--radius-sm);margin-bottom:4px;font-size:12px;';
+    div.innerHTML =
+      '<div style="flex:1;"><div style="font-weight:600;">' + escapeHtml(f.displayName) + (isActive ? ' <span style="color:var(--accent);font-size:10px;">🌐 全局</span>' : '') + '</div>' +
+      '<div style="font-size:10px;color:var(--text-muted);">' + escapeHtml(f.family) + '</div></div>' +
+      '<button style="background:' + (isActive ? 'var(--accent)' : 'var(--bg-card)') + ';color:' + (isActive ? '#fff' : 'var(--text-secondary)') + ';border:1px solid var(--border);padding:3px 8px;border-radius:6px;cursor:pointer;font-size:10px;" data-font-apply="' + f.id + '">' + (isActive ? '✅' : '应用') + '</button>' +
+      '<button style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;" data-font-del="' + f.id + '">🗑️</button>';
+
+    div.querySelector('[data-font-apply]').addEventListener('click', function() {
+      applyFontFromLibrary(this.dataset.fontApply);
+    });
+    div.querySelector('[data-font-del]').addEventListener('click', function() {
+      var lib = getFontLibrary();
+      var idx = lib.findIndex(function(x) { return x.id === this.dataset.fontDel; }.bind(this));
+      if (idx >= 0) lib.splice(idx, 1);
+      if (A.appear.activeFontId === this.dataset.fontDel) { A.appear.activeFontId = null; clearActiveFont(); }
+      saveState();
+      renderFontLibrary();
+      updateFontSelect();
+    });
+
+    el.appendChild(div);
+  });
+}
+
+function applyFontFromLibrary(fontId) {
+  var font = getFontLibrary().find(function(x) { return x.id === fontId; });
+  if (!font) return;
+  loadFontCSS(font);
+  var styleEl = document.getElementById('online-font-css');
+  if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'online-font-css'; document.head.appendChild(styleEl); }
+  styleEl.textContent = '.msg-bubble{font-family:"' + font.family + '",sans-serif!important;}';
+  A.appear.activeFontId = fontId;
+  saveState();
+  renderFontLibrary();
+  showToast('✅ 全局字体: ' + font.displayName);
+}
+
+function clearActiveFont() {
+  var styleEl = document.getElementById('online-font-css');
+  if (styleEl) styleEl.textContent = '';
+  var linkEl = document.getElementById('online-font-link');
+  if (linkEl) linkEl.remove();
+}
+
+function loadFontCSS(font) {
+  var linkEl = document.getElementById('online-font-link');
+  if (!linkEl) { linkEl = document.createElement('link'); linkEl.id = 'online-font-link'; linkEl.rel = 'stylesheet'; document.head.appendChild(linkEl); }
+  linkEl.href = font.url;
+}
+
+function applyBuiltinFont(fontName) {
+  var styleEl = document.getElementById('custom-font-css');
+  if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'custom-font-css'; document.head.appendChild(styleEl); }
+  var fonts = {
+    'default': '',
+    'serif': '.msg-bubble{font-family:"Noto Serif SC","FangSong",Georgia,serif!important;}',
+    'rounded': '.msg-bubble{font-family:"Rounded Mplus 1c","PingFang SC",sans-serif!important;}',
+    'mono': '.msg-bubble{font-family:"JetBrains Mono",Consolas,monospace!important;font-size:13px!important;}',
+    'handwrite': '.msg-bubble{font-family:"Ma Shan Zheng","STXingkai",cursive!important;font-size:15px!important;line-height:2!important;}'
+  };
+  styleEl.textContent = fonts[fontName] || '';
+  A.appear.customFont = fontName;
+  if (fontName !== 'default') { A.appear.activeFontId = null; clearActiveFont(); }
+  saveState();
+  renderFontLibrary();
+}
+
+function updateFontSelect() {
+  var sel = document.getElementById('chat-font-sel');
+  if (!sel) return;
+  var chat = getActiveChat();
+  var lib = getFontLibrary();
+  sel.innerHTML = '<option value="">— 使用全局字体 —</option>';
+  lib.forEach(function(f) {
+    var selected = chat && chat.fontId === f.id ? ' selected' : '';
+    sel.innerHTML += '<option value="' + f.id + '"' + selected + '>' + escapeHtml(f.displayName) + '</option>';
+  });
+}
+
+function bindChatFont(fontId) {
+  var chat = getActiveChat();
+  if (!chat) return;
+  chat.fontId = fontId || null;
+  saveState();
+  applyChatFont(chat);
+  showToast(fontId ? '✅ 对话字体已绑定' : '✅ 已恢复全局字体');
+}
+
+function applyChatFont(chat) {
+  var styleEl = document.getElementById('online-font-css');
+  if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'online-font-css'; document.head.appendChild(styleEl); }
+  if (chat && chat.fontId) {
+    var font = getFontLibrary().find(function(x) { return x.id === chat.fontId; });
+    if (font) { loadFontCSS(font); styleEl.textContent = '.msg-bubble{font-family:"' + font.family + '",sans-serif!important;}'; return; }
+  }
+  if (A.appear.activeFontId) {
+    var gFont = getFontLibrary().find(function(x) { return x.id === A.appear.activeFontId; });
+    if (gFont) { loadFontCSS(gFont); styleEl.textContent = '.msg-bubble{font-family:"' + gFont.family + '",sans-serif!important;}'; return; }
+  }
+  styleEl.textContent = '';
+}

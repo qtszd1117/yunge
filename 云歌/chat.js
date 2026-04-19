@@ -341,6 +341,17 @@ function loadChat() {
   updateLoadMoreBar();
   updateMessageCount();
   scrollToBottom();
+  applyChatFont(c);
+  updateFontSelect();
+  applyChatBg(c);
+  var chatBgUrl = document.getElementById('chat-bg-url');
+  if (chatBgUrl) chatBgUrl.value = (c.chatBgImage && !c.chatBgImage.startsWith('data:')) ? c.chatBgImage : '';
+  updatePlaylistSelect();
+  // 自动播放绑定的歌单
+  if (c.playlistId) {
+    var pl = getPlaylists().find(function(x) { return x.id === c.playlistId; });
+    if (pl && pl.trackIds && pl.trackIds.length) playPlaylist(c.playlistId);
+  }
 }
 
 // ============================================
