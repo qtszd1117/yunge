@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>云歌 - 蓬门今始为君开</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== 开场动画 ===== -->
+<div id="splash-screen">
+  <div class="splash-bg">
+    <div class="paper-texture"></div>
+    <div class="ink-drop" id="ink-drop"></div>
+    <div class="ink-landscape" id="ink-landscape">
+      <div class="ink-mountain ink-m1"></div>
+      <div class="ink-mountain ink-m2"></div>
+      <div class="ink-mountain ink-m3"></div>
+      <div class="ink-water"></div>
+      <div class="ink-boat">🛶</div>
+    </div>
+    <div class="petals" id="petals"></div>
+    <div class="splash-content" id="splash-content">
+      <div class="splash-logo">⛰️</div>
+      <h1 class="splash-title" id="splash-title">
+        <span class="char-animate">云</span><span class="char-animate">歌</span>
+      </h1>
+      <div class="splash-line"></div>
+      <p class="splash-subtitle">蓬门今始为君开</p>
+      <p class="splash-version">v2.0</p>
+    </div>
+    <div class="splash-bottom" id="splash-bottom">
+      <button class="enter-btn" id="enter-btn">
+        <span>踏 入 云 歌</span>
+      </button>
+      <div class="splash-hint">轻触墨迹，推开山门</div>
+    </div>
+    <div class="scroll-border scroll-left" id="scroll-left"></div>
+    <div class="scroll-border scroll-right" id="scroll-right"></div>
+  </div>
+</div>
+
+<!-- ===== 欢迎引导 ===== -->
+<div class="guide-overlay" id="guide-overlay">
+  <div class="guide-card">
+    <div class="guide-dots" id="guide-dots"></div>
+    <div class="guide-content" id="guide-content"></div>
+    <div class="guide-actions" id="guide-actions"></div>
+    <div class="guide-skip" id="guide-skip">跳过引导</div>
+  </div>
+</div>
+
+<!-- ===== 主应用 ===== -->
+<div id="app">
+
+<!-- 侧边栏 -->
+<aside id="sidebar">
+  <div class="sidebar-header">
+    <h2>⛰️ 云歌</h2>
+    <button class="menu-btn" id="sidebar-close-btn">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">对话</div>
+    <div class="nav-item active" data-page="chat"><span class="icon">💬</span> 对话</div>
+    <div style="padding:4px 10px;display:flex;gap:4px;align-items:center;">
+      <button class="btn btn-secondary" style="flex:1;justify-content:center;" id="btn-new-chat">＋ 新建</button>
+      <button class="btn btn-secondary" style="flex:1;justify-content:center;" id="btn-import-chat">📥 导入</button>
+      <button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" id="btn-new-group" title="新建分组">📁</button>
+    </div>
+    <div style="padding:2px 10px;">
+      <input type="text" id="chat-search" placeholder="🔎 搜索对话..." style="width:100%;padding:5px 10px;font-size:12px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);outline:none;"/>
+    </div>
+    <div class="chat-list" id="chat-list"></div>
+
+    <div class="nav-section">构建</div>
+    <div class="nav-item" data-page="characters"><span class="icon">🎭</span> 角色卡</div>
+    <div class="nav-item" data-page="persona"><span class="icon">🎪</span> 人设面具</div>
+    <div class="nav-item" data-page="worldbook"><span class="icon">📖</span> 世界书</div>
+    <div class="nav-item" data-page="preset"><span class="icon">⚙️</span> 预设</div>
+    <div class="nav-item" data-page="regex"><span class="icon">🔤</span> 正则</div>
+
+    <div class="nav-section">系统</div>
+    <div class="nav-item" data-page="api"><span class="icon">🔌</span> API设置</div>
+    <div class="nav-item" data-page="appearance"><span class="icon">🎨</span> 外观</div>
+    <div class="nav-item" data-page="saves"><span class="icon">💾</span> 存档</div>
+    <div class="nav-item" data-page="plugins"><span class="icon">🧩</span> 插件</div>
+    <div class="nav-item" id="btn-tavern-import"><span class="icon">🔄</span> 酒馆导入</div>
+    <div class="nav-item" data-page="guide"><span class="icon">📚</span> 使用指南</div>
+        <div class="nav-item" id="btn-paste-import"><span class="icon">📋</span> 粘贴导入</div>
+    <div class="nav-item" id="btn-chatbox-import"><span class="icon">📄</span> Chatbox导入</div>
+    <div class="nav-item" id="btn-toggle-theme"><span class="icon">🌓</span> 切换主题</div>
+  </nav>
+  <div style="padding:10px 16px;border-top:1px solid var(--border);flex-shrink:0;">
+    <div id="sidebar-stats" style="font-size:10px;color:var(--text-muted);line-height:1.6;"></div>
+    <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">云歌 v2.0 · 蓬门今始为君开</div>
+  </div>
+</aside>
+
+<!-- 主区域 -->
+<div id="main">
+  <header id="topbar">
+    <button class="menu-btn" id="sidebar-open-btn">☰</button>
+    <span class="title" id="page-title">💬 对话</span>
+    <div class="topbar-actions">
+      <button id="btn-search" title="搜索">🔎</button>
+      <button id="btn-quick-settings" title="快捷设置">⚙️</button>
+      <button id="btn-prompt-preview" title="Prompt预览">🔍</button>
+      <button id="btn-chat-stats" title="对话统计">📊</button>
+      <button id="btn-clear-chat" title="清空">🗑️</button>
+      <button id="btn-export-novel" title="导出">📝</button>
+    </div>
+  </header>
+
+  <div id="page-container">
+    <!-- 对话页 -->
+    <div class="page active" id="page-chat">
+      <div class="chat-prompt-panel">
+        <div class="chat-prompt-toggle" id="prompt-toggle">
+          <span>📜 提示词 / 绑定</span><span class="arrow">▼</span>
+        </div>
+        <div class="chat-prompt-body" id="chat-prompt-body">
+          <label>系统提示词</label>
+          <textarea id="chat-sys" rows="3"></textarea>
+          <label>作者注释</label>
+          <textarea id="chat-an" rows="2" placeholder="引导AI关注的方向..."></textarea>
+          <label>作者注释深度</label>
+          <div class="slider-group">
+            <input type="range" id="chat-an-depth" min="1" max="20" value="4">
+            <span class="slider-value">4</span>
+          </div>
+          <label>规则句</label>
+          <textarea id="chat-jb" rows="2"></textarea>
+          <label>上下文长度限制 (tokens, 0=不限)</label>
+          <div class="slider-group">
+            <input type="range" id="chat-ctx" min="0" max="600000" step="1000" value="0">
+            <span class="slider-value">不限制</span>
+          </div>
+          <label>📬 记忆消息数量 (0=全部)</label>
+          <div class="slider-group">
+            <input type="range" id="chat-msg-limit" min="0" max="200" step="2" value="0">
+            <span class="slider-value">全部发送</span>
+          </div>
+          <label>📝 自动总结</label>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+            <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+              <input type="checkbox" id="chat-auto-summary"> 启用自动总结
+            </label>
+          </div>
+          <div id="summary-settings" style="display:none;">
+            <label>保留最近消息数</label>
+            <div class="slider-group">
+              <input type="range" id="chat-keep-recent" min="6" max="40" value="20">
+              <span class="slider-value">20</span>
+            </div>
+            <label>当前总结内容</label>
+            <textarea id="chat-summary-text" rows="4" placeholder="总结会自动生成..."></textarea>
+            <div class="btn-group" style="margin-top:6px;">
+              <button class="btn btn-primary" id="btn-gen-summary" style="font-size:11px;">🔄 立即生成总结</button>
+              <button class="btn btn-secondary" id="btn-clear-summary" style="font-size:11px;">🗑️ 清除总结</button>
+            </div>
+          </div>
+          <label>角色卡（可多选）</label>
+          <div id="chat-char-checks" style="margin-bottom:8px;"></div>
+          <label>面具</label>
+          <select id="chat-persona-sel"></select>
+          <label>世界书</label>
+          <div id="chat-wb-checks" style="margin-bottom:8px;"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-secondary tpl-btn" data-tpl="adventure" style="font-size:11px;">📖冒险</button>
+            <button class="btn btn-secondary tpl-btn" data-tpl="roleplay" style="font-size:11px;">🎭角色</button>
+            <button class="btn btn-secondary tpl-btn" data-tpl="assistant" style="font-size:11px;">🤖助手</button>
+            <button class="btn btn-secondary tpl-btn" data-tpl="simulator" style="font-size:11px;">📱模拟</button>
+            <button class="btn btn-secondary tpl-btn" data-tpl="freeworld" style="font-size:11px;">🌍自由</button>
+            <button class="btn btn-secondary tpl-btn" data-tpl="clear" style="font-size:11px;">🧹清空</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-bar">
+        <input type="text" id="search-input" placeholder="搜索消息..."/>
+        <button class="btn btn-primary" id="btn-do-search" style="font-size:12px;">搜索</button>
+        <button class="btn btn-secondary" id="btn-clear-search" style="font-size:12px;">✕</button>
+        <span id="search-result" style="font-size:11px;color:var(--text-muted);"></span>
+      </div>
+
+      <div id="load-more-bar"><button id="btn-load-more">⬆ 加载更早的消息</button></div>
+
+      <div id="chat-area">
+        <div id="chat-bg"></div>
+        <div id="chat-messages"></div>
+                <div id="quick-reply-float" style="position:absolute;left:16px;bottom:12px;z-index:10;">
+          <button id="btn-quick-reply" style="width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--bg-card);color:var(--accent);font-size:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);display:flex;align-items:center;justify-content:center;transition:all 0.25s ease;" title="快捷回复">⚡</button>
+        </div>
+        <div class="chat-nav-float">
+          <button id="btn-go-top" title="顶部">⏫</button>
+          <button id="btn-go-prev" title="上一条">⬆</button>
+          <button id="btn-go-next" title="下一条">⬇</button>
+          <button id="btn-go-bottom" title="底部">⏬</button>
+        </div>
+        <audio id="bgm-audio" loop></audio>
+        <div id="music-player-ui" style="display:none;position:absolute;bottom:50px;left:50%;transform:translateX(-50%);z-index:15;"></div>
+        <div class="typing-indicator" id="typing-ind">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="status-text">就绪</span>
+        <span id="token-count">轮数:0</span>
+      </div>
+
+      <div id="input-area">
+        <div style="flex:1;position:relative;">
+          <textarea id="user-input" placeholder="输入消息... (Ctrl+Enter发送)" rows="1"></textarea>
+          <div id="input-info" style="position:absolute;bottom:2px;right:8px;font-size:10px;color:var(--text-muted);pointer-events:none;opacity:0;transition:opacity .3s;"></div>
+        </div>
+        <button class="input-btn" id="send-btn">➤</button>
+        <button id="stop-btn">⬛停止</button>
+      </div>
+    </div>
+
+    <!-- 角色卡页 -->
+    <div class="page" id="page-characters">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🎭 角色卡</h3>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-char-single">＋单人</button>
+            <button class="btn btn-primary" id="btn-char-group">＋多人</button>
+            <button class="btn btn-secondary" id="btn-char-import-json">📥JSON</button>
+            <button class="btn btn-secondary" id="btn-char-import-png">🖼️PNG</button>
+            <button class="btn btn-secondary" id="btn-char-export-all">📤导出</button>
+          </div>
+          <div class="card-grid" id="char-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 面具页 -->
+    <div class="page" id="page-persona">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🎪 人设面具</h3>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-persona-new">＋新建</button>
+            <button class="btn btn-secondary" id="btn-persona-import">📥导入</button>
+            <button class="btn btn-secondary" id="btn-persona-export">📤导出</button>
+          </div>
+          <div class="card-grid" id="persona-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 世界书页 -->
+    <div class="page" id="page-worldbook">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>📖 世界书</h3>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-wb-new">＋新建</button>
+            <button class="btn btn-secondary" id="btn-wb-import">📥导入</button>
+            <button class="btn btn-secondary" id="btn-wb-export">📤导出</button>
+          </div>
+          <div id="wb-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 预设页 -->
+    <div class="page" id="page-preset">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>⚙️ 预设</h3>
+          <div class="form-group">
+            <label>预设名称</label>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0">
+                <input type="text" id="preset-name" placeholder="创意写作"/>
+              </div>
+              <button class="btn btn-success" id="btn-save-preset">💾保存当前</button>
+            </div>
+          </div>
+          <div class="card-grid" id="preset-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 正则页 -->
+    <div class="page" id="page-regex">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🔤 正则</h3>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-regex-new">＋新建</button>
+            <button class="btn btn-secondary" id="btn-regex-import">📥导入</button>
+            <button class="btn btn-secondary" id="btn-regex-export">📤导出</button>
+          </div>
+          <div id="regex-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API页 -->
+    <div class="page" id="page-api">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🔌 API</h3>
+          <div class="form-group">
+            <label>已保存的API配置</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="api-saved-list"></div>
+            <button class="btn btn-secondary" id="btn-save-api-config" style="font-size:11px;">💾 保存当前配置</button>
+          </div>
+          <div class="form-group">
+            <label>API类型</label>
+            <select id="api-type">
+              <option value="custom">🔧 自定义</option>
+              <option value="openai">OpenAI</option>
+              <option value="claude">Claude</option>
+              <option value="gemini">Gemini</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="siliconflow">SiliconFlow</option>
+              <option value="openrouter">OpenRouter</option>
+            </select>
+            <div id="api-type-hint" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+          </div>
+          <div class="form-group"><label>地址</label><input type="text" id="api-url" placeholder="https://api.openai.com/v1"/></div>
+          <div class="form-group">
+            <label>密钥</label>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0"><input type="password" id="api-key" placeholder="sk-..."/></div>
+              <button class="btn btn-secondary" id="btn-toggle-key">显示</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>模型</label>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0"><input type="text" id="api-model" placeholder="gpt-4o"/></div>
+              <button class="btn btn-secondary" id="btn-fetch-models">拉取</button>
+            </div>
+            <select id="model-list" style="margin-top:6px;display:none;"></select>
+          </div>
+          <div class="form-group">
+            <label><input type="checkbox" id="p-stream" checked> 🌊 流式输出</label>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="btn-test-api">🔍测试</button>
+            <button class="btn btn-success" id="btn-save-api">💾保存</button>
+          </div>
+          <div id="api-test-result" style="margin-top:10px;font-size:12.5px;"></div>
+        </div>
+        <div class="settings-section">
+          <h3>🎛️ 参数</h3>
+          <div class="form-group"><label>Temperature</label><div class="slider-group"><input type="range" id="p-temp" min="0" max="2" step="0.05" value="0.8"><span class="slider-value">0.80</span></div></div>
+          <div class="form-group"><label>Top P</label><div class="slider-group"><input type="range" id="p-topp" min="0" max="1" step="0.05" value="0.95"><span class="slider-value">0.95</span></div></div>
+          <div class="form-group"><label>最大回复(0=不限)</label><div class="slider-group"><input type="range" id="p-maxt" min="0" max="28192" step="64" value="0"><span class="slider-value">不限制</span></div></div>
+          <div class="form-group"><label>频率惩罚</label><div class="slider-group"><input type="range" id="p-freqp" min="0" max="2" step="0.05" value="0"><span class="slider-value">0.00</span></div></div>
+          <div class="form-group"><label>存在惩罚</label><div class="slider-group"><input type="range" id="p-presp" min="0" max="2" step="0.05" value="0"><span class="slider-value">0.00</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 外观页 -->
+    <div class="page" id="page-appearance">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🖼️ 背景</h3>
+          <div class="form-group"><label>上传</label><input type="file" id="bg-upload" accept="image/*" style="font-size:13px;"/></div>
+          <div class="form-group"><label>URL</label><div class="form-row"><div class="form-group" style="margin-bottom:0"><input type="text" id="bg-url"/></div><button class="btn btn-primary" id="btn-apply-bg">应用</button></div></div>
+          <div class="btn-group"><button class="btn btn-danger" id="btn-remove-bg">清除</button></div>
+        </div>
+        <div class="settings-section">
+          <h3>💬 气泡</h3>
+          <div class="form-group"><label>透明度</label><div class="slider-group"><input type="range" id="bubble-opacity" min="0.1" max="1" step="0.05" value="0.85"><span class="slider-value">0.85</span></div></div>
+          <div class="form-group"><label>用户气泡色</label><div class="color-row"><input type="color" id="user-bubble-color" value="#5b8def"><span>预览</span></div></div>
+          <div class="form-group"><label>AI气泡色</label><div class="color-row"><input type="color" id="ai-bubble-color" value="#ffffff"><span>预览</span></div></div>
+          <div class="form-group"><label>字号</label><div class="slider-group"><input type="range" id="font-size" min="12" max="20" step="0.5" value="14"><span class="slider-value">14px</span></div></div>
+        </div>
+        <div class="settings-section">
+              <div class="settings-section">
+        <h3>🎵 音乐 / BGM</h3>
+        <div class="form-group">
+          <label>🎵 音乐库</label>
+          <div id="music-library" style="margin-bottom:8px;"></div>
+          <div class="btn-group" style="margin-top:0;">
+            <button class="btn btn-primary" id="btn-add-music">＋ 添加音乐</button>
+            <button class="btn btn-secondary" id="btn-stop-bgm">⏹️ 停止播放</button>
+          </div>
+        </div>
+      </div>
+          <h3>🎨 主题包</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" id="theme-pack-buttons"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 存档页 -->
+    <div class="page" id="page-saves">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>💾 存档</h3>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-manual-save">💾手动存档</button>
+            <button class="btn btn-secondary" id="btn-export-full">📤导出全部</button>
+            <button class="btn btn-secondary" id="btn-import-full">📥导入</button>
+          </div>
+          <div id="save-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 插件页 -->
+    <div class="page" id="page-plugins">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>🧩 插件</h3>
+          <div class="btn-group" style="margin-top:0;margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-plugin-new">＋ 新建插件</button>
+            <button class="btn btn-secondary" id="btn-plugin-import">📥 导入</button>
+          </div>
+          <div id="plugin-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 指南页 -->
+    <div class="page" id="page-guide">
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3>📚 快速开始</h3>
+          <div style="font-size:13px;color:var(--text-secondary);line-height:2;">
+            <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius-sm);margin-bottom:10px;border-left:3px solid var(--accent);">
+              <b style="color:var(--accent);">第1步：配置API</b><br>
+              点击侧边栏「🔌 API设置」→ 选择API类型 → 填入地址和密钥 → 点击测试
+            </div>
+            <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius-sm);margin-bottom:10px;border-left:3px solid var(--accent);">
+              <b style="color:var(--accent);">第2步：创建或导入角色卡</b><br>
+              点击「🎭 角色卡」→ 新建角色 → 填写设定
+            </div>
+            <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius-sm);margin-bottom:10px;border-left:3px solid var(--accent);">
+              <b style="color:var(--accent);">第3步：配置对话</b><br>
+              在对话页面展开「📜 提示词/绑定」→ 绑定角色卡 → 选择预设模板
+            </div>
+            <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius-sm);margin-bottom:10px;border-left:3px solid var(--accent);">
+              <b style="color:var(--accent);">第4步：开始对话</b><br>
+              输入消息 → 按发送 → 等待AI回复
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3>⌨️ 快捷键</h3>
+          <div style="font-size:13px;color:var(--text-secondary);line-height:2;padding:12px;background:var(--bg-input);border-radius:var(--radius-sm);">
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;">
+              <kbd style="background:var(--bg-card);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;">Ctrl+Enter</kbd><span>发送消息</span>
+              <kbd style="background:var(--bg-card);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;">Ctrl+N</kbd><span>新建对话</span>
+              <kbd style="background:var(--bg-card);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;">Ctrl+F</kbd><span>搜索消息</span>
+              <kbd style="background:var(--bg-card);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;">Ctrl+Z</kbd><span>撤销</span>
+              <kbd style="background:var(--bg-card);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;">Escape</kbd><span>关闭弹窗</span>
+              <kbd style="background:var(--bg-card);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:11px;">/</kbd><span>聚焦输入框</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal-overlay" id="modal-main">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">标题</h3>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- 快捷设置 -->
+<div id="quick-settings">
+  <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+    <h3 style="font-size:15px;color:var(--accent);">⚙️快捷</h3>
+    <button class="modal-close" id="qs-close-btn">✕</button>
+  </div>
+  <div style="padding:14px 18px;">
+    <div class="form-group"><label>模型</label><input type="text" id="q-model"/></div>
+    <div class="form-group"><label>Temperature</label><div class="slider-group"><input type="range" id="q-temp" min="0" max="2" step="0.05" value="0.8"><span class="slider-value">0.80</span></div></div>
+    <div class="form-group"><label>Top P</label><div class="slider-group"><input type="range" id="q-topp" min="0" max="1" step="0.05" value="0.95"><span class="slider-value">0.95</span></div></div>
+    <div class="form-group"><label>最大回复(0=不限)</label><div class="slider-group"><input type="range" id="q-maxt" min="0" max="28192" step="64" value="0"><span class="slider-value">不限制</span></div></div>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="q-stream" checked> 🌊 流式输出（逐字显示）</label><div style="font-size:11px;color:var(--text-muted);">关闭后AI会一次性返回完整回复</div></div>
+  </div>
+</div>
+
+<!-- Prompt预览 -->
+<div class="modal-overlay" id="pp-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🔍 Prompt预览</h3>
+      <button class="modal-close" id="pp-close-btn">✕</button>
+    </div>
+    <div class="modal-body" id="pp-content" style="font-size:12.5px;line-height:1.8;white-space:pre-wrap;font-family:Consolas,monospace;color:var(--text-secondary);"></div>
+  </div>
+</div>
+
+<!-- 撤销/重做 -->
+<div class="undo-redo-float" id="undo-redo-bar">
+  <button id="undo-btn" disabled title="撤销 (Ctrl+Z)">↩</button>
+  <button id="redo-btn" disabled title="重做 (Ctrl+Y)">↪</button>
+</div>
+
+<!-- 网络提示 -->
+<div class="network-toast" id="network-toast">🔴 网络已断开</div>
+
+<!-- 右键菜单容器 -->
+<div id="context-menu-container"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== 加载JS模块 ===== -->
+<script src="storage.js"></script>
+<script src="render.js"></script>
+<script src="api.js"></script>
+<script src="characters.js"></script>
+<script src="worldbook.js"></script>
+<script src="presets.js"></script>
+<script src="regex.js"></script>
+<script src="chat.js"></script>
+<script src="music.js"></script>
+<script src="plugins.js"></script>
+<script src="import-export.js"></script>
+<script src="ui.js"></script>
+<script src="splash.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
