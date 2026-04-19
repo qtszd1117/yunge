@@ -317,8 +317,9 @@ function renderHybrid(text) {
 // ============================================
 function formatMessage(text) {
   if (!text) return '';
-
-  // 检测是否包含原生HTML标签
+  if (typeof fmt === 'function') {
+    return fmt(text);
+  }
   var hasHTML = false;
   var testRe = /<([a-z][a-z0-9]*)/gi;
   var tm;
@@ -326,12 +327,8 @@ function formatMessage(text) {
     var tn = tm[1].toLowerCase();
     if (tn in HtmlSanitizer.allowedTags) { hasHTML = true; break; }
   }
-
-  if (hasHTML) {
-    return renderHybrid(text);
-  } else {
-    return parseMarkdown(text);
-  }
+  if (hasHTML) return renderHybrid(text);
+  return parseMarkdown(text);
 }
 
 // ============================================

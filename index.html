@@ -214,7 +214,7 @@
       </div>
 
       <div id="input-area">
-        <div style="flex:1;position:relative;">
+        <div style="flex:1;min-width:0;position:relative;">
           <textarea id="user-input" placeholder="输入消息... (Ctrl+Enter发送)" rows="1"></textarea>
           <div id="input-info" style="position:absolute;bottom:2px;right:8px;font-size:10px;color:var(--text-muted);pointer-events:none;opacity:0;transition:opacity .3s;"></div>
         </div>
@@ -598,6 +598,7 @@
 <!-- ===== 加载JS模块 ===== -->
 <script src="storage.js"></script>
 <script src="render.js"></script>
+<script src="tags.js"></script>
 <script src="api.js"></script>
 <script src="characters.js"></script>
 <script src="worldbook.js"></script>
